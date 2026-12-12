@@ -10,7 +10,9 @@ public class MojangRepositoryFilter {
         filter.includeModule("com.fasterxml.jackson.core", "jackson-annotations");
         filter.includeModule("com.fasterxml.jackson.core", "jackson-core");
         filter.includeModule("com.fasterxml.jackson.core", "jackson-databind");
+        filter.includeModule("com.github.oshi", "oshi-common");
         filter.includeModule("com.github.oshi", "oshi-core");
+        filter.includeModule("com.github.oshi", "oshi-core-ffm");
         filter.includeModule("com.github.stephenc.jcip", "jcip-annotations");
         filter.includeModule("com.google.code.gson", "gson");
         filter.includeModule("com.google.guava", "failureaccess");
