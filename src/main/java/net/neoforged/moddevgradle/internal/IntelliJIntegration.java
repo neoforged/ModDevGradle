@@ -19,6 +19,7 @@ import net.neoforged.moddevgradle.internal.utils.IdeDetection;
 import net.neoforged.moddevgradle.internal.utils.StringUtils;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
+import org.gradle.api.configuration.BuildFeatures;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.plugins.ExtensionAware;
@@ -42,24 +43,13 @@ import org.slf4j.LoggerFactory;
 final class IntelliJIntegration extends IdeIntegration {
     private static final Logger LOG = LoggerFactory.getLogger(IntelliJIntegration.class);
 
+    @Nullable
     private final IdeaModel rootIdeaModel;
 
     IntelliJIntegration(Project project, Branding branding) {
         super(project, branding);
 
-        // While the IDEA model on the root project is the only sensible place to adjust IntelliJ project-wide settings
-        // such as run configurations.
-        var rootProject = project.getRootProject();
-
-        // Force apply during IJ sync to be able to set IntelliJ settings
-        rootProject.getPlugins().apply(IdeaPlugin.class);
-
-        this.rootIdeaModel = ExtensionUtils.getExtension(rootProject, "idea", IdeaModel.class);
-
-        // idea-ext doesn't seem to do anything if no idea model is present anyway
-        if (!rootProject.getPlugins().hasPlugin(IdeaExtPlugin.class)) {
-            rootProject.getPlugins().apply(IdeaExtPlugin.class);
-        }
+        this.rootIdeaModel = setUpRootIdeaModel(project);
 
         // Since this does not just configure a data model but actually runs an additional task, we only do this
         // when IntelliJ is actually reloading the Gradle project right now.
@@ -73,6 +63,35 @@ final class IntelliJIntegration extends IdeIntegration {
                 startParameter.setTaskRequests(taskRequests);
             });
         }
+    }
+
+    @Nullable
+    private static IdeaModel setUpRootIdeaModel(Project project) {
+        // While the IDEA model on the root project is the only sensible place to adjust IntelliJ project-wide settings
+        // such as run configurations.
+        var rootProject = project.getRootProject();
+
+        if (rootProject != project && project.getObjects().newInstance(InjectedServices.class).getBuildFeatures().getIsolatedProjects().getActive().get()) {
+            LOG.warn("Not adding IntelliJ run configurations for {} since subprojects cannot configure them with isolated projects enabled.", project);
+            return null;
+        }
+
+        // Force apply during IJ sync to be able to set IntelliJ settings
+        rootProject.getPlugins().apply(IdeaPlugin.class);
+
+        var rootIdeaModel = ExtensionUtils.getExtension(rootProject, "idea", IdeaModel.class);
+
+        // idea-ext doesn't seem to do anything if no idea model is present anyway
+        if (!rootProject.getPlugins().hasPlugin(IdeaExtPlugin.class)) {
+            rootProject.getPlugins().apply(IdeaExtPlugin.class);
+        }
+
+        return rootIdeaModel;
+    }
+
+    interface InjectedServices {
+        @Inject
+        BuildFeatures getBuildFeatures();
     }
 
     @Override

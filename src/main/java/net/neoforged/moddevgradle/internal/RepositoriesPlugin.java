@@ -15,7 +15,7 @@ import org.gradle.api.plugins.PluginAware;
  * This plugin acts in different roles depending on where it is applied:
  * <ul>
  * <li>At the project-level, it will add the required repositories for moddev.</li>
- * <li>At the settings-level, it will add the required repositories to the dependency management block, and add a marker plugin to the Gradle instance to prevent the
+ * <li>At the settings-level, it will add the required repositories to the dependency management block, and add a marker plugin to each project to prevent the
  * repositories from being added again at the project-level.</li>
  * </ul>
  */
@@ -26,12 +26,20 @@ public class RepositoriesPlugin implements Plugin<PluginAware> {
             applyRepositories(project.getRepositories());
         } else if (target instanceof Settings settings) {
             applyRepositories(settings.getDependencyResolutionManagement().getRepositories());
-            settings.getGradle().getPlugins().apply(getClass()); // Add a marker to Gradle
+            settings.getGradle().getLifecycle().beforeProject(project -> project.getPluginManager().apply(DeclaredInSettingsPlugin.class));
         } else if (target instanceof Gradle gradle) {
             // Do nothing
         } else {
             throw new GradleException("This plugin does not support being applied to " + target);
         }
+    }
+
+    /**
+     * A marker plugin applied to each project, indicating that this plugin was applied at the settings level.
+     */
+    public static final class DeclaredInSettingsPlugin implements Plugin<Project> {
+        @Override
+        public void apply(Project target) {}
     }
 
     private void applyRepositories(RepositoryHandler repositories) {
