@@ -15,7 +15,7 @@ public class GroovyScriptTest extends AbstractFunctionalTest {
         writeFile(settingsFile, "rootProject.name = 'hello-world'");
         String buildFileContent = """
                 plugins {
-                    id "net.neoforged.moddev"
+                    id "org.polyfrost.moddev"
                 }
                 """;
         writeFile(buildFile, buildFileContent);
@@ -35,7 +35,7 @@ public class GroovyScriptTest extends AbstractFunctionalTest {
         writeFile(settingsFile, "rootProject.name = 'hello-world'");
         writeGroovyBuildScript("""
                 plugins {
-                    id "net.neoforged.moddev"
+                    id "org.polyfrost.moddev"
                 }
                 neoForge {
                     version = "{DEFAULT_NEOFORGE_VERSION}"

@@ -17,7 +17,7 @@ public class KotlinScriptTest extends AbstractFunctionalTest {
                 """);
         String buildFileContent = """
                 plugins {
-                    id("net.neoforged.moddev")
+                    id("org.polyfrost.moddev")
                 }
                 """;
         writeFile(buildFile, buildFileContent);
@@ -39,7 +39,7 @@ public class KotlinScriptTest extends AbstractFunctionalTest {
                 """);
         writeKotlinBuildScript("""
                 plugins {
-                    id("net.neoforged.moddev")
+                    id("org.polyfrost.moddev")
                 }
                 neoForge {
                     version = "{DEFAULT_NEOFORGE_VERSION}"

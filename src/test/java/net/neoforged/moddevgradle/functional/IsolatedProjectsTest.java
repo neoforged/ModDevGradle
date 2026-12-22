@@ -17,7 +17,7 @@ class IsolatedProjectsTest extends AbstractFunctionalTest {
     void testNeoForgeSubproject(boolean intelliJSync) throws IOException {
         writeGroovySettingsScript("""
                 plugins {
-                    id "net.neoforged.moddev.repositories"
+                    id "org.polyfrost.moddev.repositories"
                 }
                 rootProject.name = "root"
                 include "mod"
@@ -25,7 +25,7 @@ class IsolatedProjectsTest extends AbstractFunctionalTest {
         writeGroovyBuildScript("");
         writeProjectFile("mod/build.gradle", """
                 plugins {
-                    id "net.neoforged.moddev"
+                    id "org.polyfrost.moddev"
                 }
                 neoForge {
                     version = "%s"
@@ -49,7 +49,7 @@ class IsolatedProjectsTest extends AbstractFunctionalTest {
     void testLegacyForgeSubproject() throws IOException {
         writeGroovySettingsScript("""
                 plugins {
-                    id "net.neoforged.moddev.legacyforge.repositories"
+                    id "org.polyfrost.moddev.legacyforge.repositories"
                 }
                 rootProject.name = "root"
                 include "mod"
@@ -57,7 +57,7 @@ class IsolatedProjectsTest extends AbstractFunctionalTest {
         writeGroovyBuildScript("");
         writeProjectFile("mod/build.gradle", """
                 plugins {
-                    id "net.neoforged.moddev.legacyforge"
+                    id "org.polyfrost.moddev.legacyforge"
                 }
                 legacyForge {
                     version = "1.20.1-47.3.0"

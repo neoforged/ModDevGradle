@@ -19,7 +19,7 @@ public class ValidationTests extends AbstractFunctionalTest {
     void testRunNameValidation() throws IOException {
         Files.writeString(buildFile.toPath(), """
                 plugins {
-                    id "net.neoforged.moddev"
+                    id "org.polyfrost.moddev"
                 }
 
                 neoForge {

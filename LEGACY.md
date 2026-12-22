@@ -1,16 +1,18 @@
 # ModDevGradle Legacy Forge Plugin
-ModDevGradle has a secondary plugin (ID: `net.neoforged.moddev.legacyforge`, released alongside the normal plugin with the same version)
+ModDevGradle has a secondary plugin (ID: `org.polyfrost.moddev.legacyforge`, released alongside the normal plugin with the same version)
 that adds support for developing mods against MinecraftForge and Vanilla Minecraft versions 1.17 up to 1.20.1.  
 
 The legacy plugin is an "addon" plugin, meaning it operates on top of the normal plugin. This means that the APIs normally used
 are also available when using the legacy plugin.
 
 ## Basic Usage for MinecraftForge Mods
-An example `build.gradle` file for developing a mod against MinecraftForge for 1.20.1 is provided below:
+An example `build.gradle` file for developing a mod against MinecraftForge for 1.20.1 is provided below.
+The plugin is resolved from the Polyfrost Maven repository, which must be added to `pluginManagement` in `settings.gradle`
+as shown in the [README](README.md#basic-usage-for-neoforge-mods).
 ```groovy
 plugins {
-    // Apply the plugin. You can find the latest version at https://projects.neoforged.net/neoforged/ModDevGradle
-    id 'net.neoforged.moddev.legacyforge' version '2.0.28-beta'
+    // Apply the plugin. You can find the latest version at https://repo.polyfrost.org/#/releases/org/polyfrost/moddev-gradle
+    id 'org.polyfrost.moddev.legacyforge' version '2.0.28-beta'
 }
 
 legacyForge {

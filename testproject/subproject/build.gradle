@@ -1,6 +1,6 @@
 
 plugins {
-    id 'net.neoforged.moddev'
+    id 'org.polyfrost.moddev'
     id 'maven-publish'
 }
 

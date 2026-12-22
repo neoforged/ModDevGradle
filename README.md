@@ -2,7 +2,7 @@
 
 ![ModDevGradle Logo](assets/moddevgradle_logo.svg)
 
-Check the NeoForged Project Listing for [latest releases](https://projects.neoforged.net/neoforged/ModDevGradle).
+Check the Polyfrost Maven repository for [latest releases](https://repo.polyfrost.org/#/releases/org/polyfrost/moddev-gradle).
 
 If you are updating to a new major version of the plugin, refer to the [list of breaking changes](BREAKING_CHANGES.md).
 
@@ -27,6 +27,13 @@ org.gradle.configuration-cache=true
 In `settings.gradle`:
 
 ```groovy
+pluginManagement {
+    repositories {
+        maven { url = 'https://repo.polyfrost.org/releases' }
+        gradlePluginPortal()
+    }
+}
+
 plugins {
     // This plugin allows Gradle to automatically download arbitrary versions of Java for you
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
@@ -37,8 +44,8 @@ In `build.gradle`:
 
 ```groovy
 plugins {
-    // Apply the plugin. You can find the latest version at https://projects.neoforged.net/neoforged/ModDevGradle
-    id 'net.neoforged.moddev' version '1.0.11'
+    // Apply the plugin. You can find the latest version at https://repo.polyfrost.org/#/releases/org/polyfrost/moddev-gradle
+    id 'org.polyfrost.moddev' version '1.0.11'
 }
 
 neoForge {
@@ -494,7 +501,7 @@ It can be used in the following way in `settings.gradle`:
 
 ```groovy
 plugins {
-    id 'net.neoforged.moddev.repositories' version '<version>'
+    id 'org.polyfrost.moddev.repositories' version '<version>'
 }
 
 dependencyResolutionManagement {

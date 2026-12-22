@@ -136,7 +136,7 @@ public class DataFileCollectionFunctionalTest extends AbstractFunctionalTest {
                 """);
         writeGroovyBuildScript("""
                 plugins {
-                    id "net.neoforged.moddev"
+                    id "org.polyfrost.moddev"
                 }
                 dependencies {
                     {1} "{2}"
@@ -185,7 +185,7 @@ public class DataFileCollectionFunctionalTest extends AbstractFunctionalTest {
                 """, artifactId);
         writeGroovyBuildScript("""
                 plugins {
-                    id "net.neoforged.moddev"
+                    id "org.polyfrost.moddev"
                     id "maven-publish"
                     {4}
                 }

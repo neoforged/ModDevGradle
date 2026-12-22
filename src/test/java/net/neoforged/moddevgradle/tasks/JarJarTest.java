@@ -126,7 +126,7 @@ class JarJarTest extends AbstractFunctionalTest {
                 """);
         writeProjectFile("build.gradle", """
                 plugins {
-                  id "net.neoforged.moddev"
+                  id "org.polyfrost.moddev"
                 }
                 dependencies {
                     jarJar(project(":plugin"))
@@ -166,7 +166,7 @@ class JarJarTest extends AbstractFunctionalTest {
                 """);
         writeProjectFile("build.gradle", """
                 plugins {
-                  id "net.neoforged.moddev"
+                  id "org.polyfrost.moddev"
                 }
                 dependencies {
                     jarJar(project(":plugin"))
@@ -367,7 +367,7 @@ class JarJarTest extends AbstractFunctionalTest {
                 """);
         writeProjectFile("build.gradle", """
                 plugins {
-                  id "net.neoforged.moddev"
+                  id "org.polyfrost.moddev"
                 }
                 repositories {
                   mavenCentral()
