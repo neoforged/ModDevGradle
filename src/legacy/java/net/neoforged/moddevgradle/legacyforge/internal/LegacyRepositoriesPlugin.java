@@ -25,8 +25,6 @@ public class LegacyRepositoriesPlugin implements Plugin<PluginAware> {
 
             // Apply our marker plugin to all projects.
             settings.getGradle().beforeProject(project -> project.getPluginManager().apply(DeclaredInSettingsPlugin.class));
-        } else if (target instanceof Gradle gradle) {
-            // Do nothing
         } else {
             throw new GradleException("This plugin does not support being applied to " + target);
         }
