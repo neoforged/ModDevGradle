@@ -30,9 +30,18 @@ abstract class WriteLegacyClasspath extends DefaultTask {
                     // Leaving them on the legacy CP will crash when SJH fails to open a filesystem for them,
                     // so we ignore them since they would be ignored on the normal java classpath.
                     .filter(file -> file.isDirectory() || file.getName().endsWith(".jar") || file.getName().endsWith(".zip"))
-                    .map(File::getAbsolutePath)
+                    .map(WriteLegacyClasspath::canonicalPath)
                     .toList();
         }));
+    }
+
+    // Resolve symlinks so legacy classpath paths match the canonical paths exposed by the class loader.
+    private static String canonicalPath(File file) {
+        try {
+            return file.toPath().toRealPath().toString();
+        } catch (IOException e) {
+            return file.getAbsolutePath();
+        }
     }
 
     @OutputFile
