@@ -7,7 +7,6 @@ import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.dsl.RepositoryHandler;
 import org.gradle.api.initialization.Settings;
-import org.gradle.api.invocation.Gradle;
 import org.gradle.api.plugins.PluginAware;
 
 /**
@@ -22,12 +21,20 @@ public class LegacyRepositoriesPlugin implements Plugin<PluginAware> {
             applyRepositories(project.getRepositories());
         } else if (target instanceof Settings settings) {
             applyRepositories(settings.getDependencyResolutionManagement().getRepositories());
-            settings.getGradle().getPlugins().apply(getClass()); // Add a marker to Gradle
-        } else if (target instanceof Gradle gradle) {
-            // Do nothing
+
+            // Apply our marker plugin to all projects.
+            settings.getGradle().beforeProject(project -> project.getPluginManager().apply(DeclaredInSettingsPlugin.class));
         } else {
             throw new GradleException("This plugin does not support being applied to " + target);
         }
+    }
+
+    /**
+     * A marker plugin applied to each project, indicating this plugin was applied on the settings level.
+     */
+    public static final class DeclaredInSettingsPlugin implements Plugin<Project> {
+        @Override
+        public void apply(Project target) {}
     }
 
     private void applyRepositories(RepositoryHandler repositories) {
