@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 import net.neoforged.minecraftdependencies.MinecraftDistribution;
 import net.neoforged.moddevgradle.dsl.ModDevExtension;
+import net.neoforged.moddevgradle.dsl.VersionCapabilities;
 import net.neoforged.moddevgradle.internal.utils.ExtensionUtils;
 import net.neoforged.moddevgradle.internal.utils.VersionCapabilitiesInternal;
 import net.neoforged.nfrtgradle.CreateMinecraftArtifacts;
@@ -106,6 +107,13 @@ public record ModDevArtifactsWorkflow(
             // this can occur if any dependency resolution happens since it reads this version for the attributes
         }
 
+        // NFRT itself needs to run with a newer version of the JDK to be able to compile with -release 25, for example.
+        // It can however not run with Java 25 and compile Java 8 code while maintaining the same lambda naming, so
+        // Java 21 is the minimum version NFRT is run with.
+        var nfrtJavaExecutable = javaToolchainService
+                .launcherFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(getNfrtJavaVersion(versionCapabilities))))
+                .map(javaLauncher -> javaLauncher.getExecutablePath().getAsFile().getAbsolutePath());
+
         var parchment = extension.getParchment();
         var parchmentData = configurations.create("parchmentData", spec -> {
             spec.setDescription("Data used to add parameter names and javadoc to Minecraft sources");
@@ -127,13 +135,7 @@ public record ModDevArtifactsWorkflow(
             task.getToolsJavaExecutable().set(javaToolchainService
                     .launcherFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(versionCapabilities.javaVersion())))
                     .map(javaLauncher -> javaLauncher.getExecutablePath().getAsFile().getAbsolutePath()));
-            // NFRT itself needs to run with a newer version of the JDK to be able to compile with -release 25, for example
-            // It can however not run with Java 25 and compile Java 8 code while maintaining the same lambda naming.
-            if (versionCapabilities.javaVersion() > 21) {
-                task.getJavaExecutable().set(javaToolchainService
-                        .launcherFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(versionCapabilities.javaVersion())))
-                        .map(javaLauncher -> javaLauncher.getExecutablePath().getAsFile().getAbsolutePath()));
-            }
+            task.getJavaExecutable().set(nfrtJavaExecutable);
 
             task.getAccessTransformers().from(accessTransformers);
             // If AT validation is enabled, add the user-supplied AT paths as files to be validated,
@@ -175,6 +177,9 @@ public record ModDevArtifactsWorkflow(
             // Not in the internal group in case someone wants to "preload" the asset before they go offline
             task.setGroup(branding.publicTaskGroup());
             task.setDescription("Downloads the Minecraft assets and asset index needed to run a Minecraft client or generate client-side resources.");
+            // Use the same Java version as the artifact creation so users targeting newer Minecraft versions
+            // do not need a separate Java 21 installation just for downloading assets.
+            task.getJavaExecutable().set(nfrtJavaExecutable);
             // While downloadAssets does not require *all* of the dependencies, it does need NeoForge/NeoForm to benefit
             // from any caching/overrides applied to these dependencies in Gradle
             for (var configuration : createManifestConfigurations) {
@@ -369,6 +374,15 @@ public record ModDevArtifactsWorkflow(
         createArtifacts.configure(task -> task.getAdditionalResults().put(id, path.map(RegularFile::getAsFile)));
         return project.getLayout().file(
                 createArtifacts.flatMap(task -> task.getAdditionalResults().getting(id)));
+    }
+
+    /**
+     * Returns the Java version NFRT should run with for the given Minecraft version.
+     * NFRT requires at least Java 21, and must run on the Java version of the targeted Minecraft version if that
+     * version is newer.
+     */
+    static int getNfrtJavaVersion(VersionCapabilities versionCapabilities) {
+        return Math.max(21, versionCapabilities.javaVersion());
     }
 
     private static <T extends Named> void setNamedAttribute(Project project, AttributeContainer attributes, Attribute<T> attribute, String value) {
