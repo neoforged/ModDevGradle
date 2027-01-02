@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -16,10 +17,17 @@ import net.neoforged.jarjar.metadata.MetadataIOHandler;
 import net.neoforged.moddevgradle.internal.jarjar.JarJarArtifacts;
 import net.neoforged.moddevgradle.internal.jarjar.ResolvedJarJarArtifact;
 import net.neoforged.moddevgradle.internal.utils.FileUtils;
+import org.gradle.api.Action;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
+import org.gradle.api.artifacts.ModuleDependency;
+import org.gradle.api.artifacts.ModuleIdentifier;
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
+import org.gradle.api.artifacts.result.ResolvedDependencyResult;
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult;
+import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.attributes.Bundling;
 import org.gradle.api.attributes.Category;
 import org.gradle.api.attributes.LibraryElements;
@@ -87,7 +95,7 @@ public abstract class JarJar extends DefaultTask {
 
         var javaPlugin = project.getExtensions().getByType(JavaPluginExtension.class);
 
-        configuration.attributes(attributes -> {
+        Action<AttributeContainer> configureAttributes = attributes -> {
             // Unfortunately, while we can hopefully rely on disambiguation rules to get us some of these, others run
             // into issues. The target JVM version is the most worrying - we don't want to pull in a variant for a newer
             // jvm version. We could copy DefaultJvmFeature, and search for the target version of the compile task,
@@ -98,12 +106,60 @@ public abstract class JarJar extends DefaultTask {
             attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, project.getObjects().named(LibraryElements.class, LibraryElements.JAR));
             attributes.attribute(Category.CATEGORY_ATTRIBUTE, project.getObjects().named(Category.class, Category.LIBRARY));
             attributes.attribute(Bundling.BUNDLING_ATTRIBUTE, project.getObjects().named(Bundling.class, Bundling.EXTERNAL));
-        });
+        };
+        configuration.attributes(configureAttributes);
+        configuration.withDependencies(ignored -> applyPlatformConstraints(project, configuration, configureAttributes));
 
         return project.getTasks().register(name, JarJar.class, jarJar -> {
             jarJar.setDescription("Creates the directory structure and metadata needed to embed other Jar files.");
             jarJar.configuration(configuration);
         });
+    }
+
+    private static void applyPlatformConstraints(Project project, Configuration configuration, Action<AttributeContainer> configureAttributes) {
+        var modules = configuration.getAllDependencies().withType(ModuleDependency.class);
+        if (modules.stream().noneMatch(JarJar::isPlatform)) {
+            return;
+        }
+
+        // A non-transitive configuration also ignores platform constraints. Resolve their versions
+        // separately without changing dependencies shared with implementation.
+        var versions = project.getConfigurations().detachedConfiguration();
+        versions.attributes(configureAttributes);
+        versions.getResolutionStrategy().setForcedModules(configuration.getResolutionStrategy().getForcedModules().toArray());
+        versions.getDependencyConstraints().addAll(configuration.getAllDependencyConstraints());
+        for (var module : modules) {
+            versions.getDependencies().add(isPlatform(module) ? module : module.copy().setTransitive(false));
+        }
+
+        // Apply the selection without adding strict constraints. Those would both prevent
+        // enforced downgrades and replace explicit ranges in the embedded metadata.
+        var selected = project.getObjects().mapProperty(ModuleIdentifier.class, String.class);
+        selected.set(project.provider(() -> {
+            var result = new HashMap<ModuleIdentifier, String>();
+            for (var dependency : versions.getIncoming().getResolutionResult().getAllDependencies()) {
+                if (dependency instanceof UnresolvedDependencyResult unresolved) {
+                    throw new GradleException("Could not resolve " + unresolved.getRequested() + " for " + configuration.getName(), unresolved.getFailure());
+                }
+                if (dependency instanceof ResolvedDependencyResult resolved && resolved.getSelected().getId() instanceof ModuleComponentIdentifier id) {
+                    result.put(id.getModuleIdentifier(), id.getVersion());
+                }
+            }
+            return result;
+        }));
+        selected.finalizeValueOnRead();
+        configuration.getResolutionStrategy().eachDependency(details -> {
+            var requested = details.getRequested();
+            var version = selected.get().get(requested.getModule());
+            if (version != null && requested.equals(details.getTarget()) && !version.equals(requested.getVersion())) {
+                details.useVersion(version);
+            }
+        });
+    }
+
+    private static boolean isPlatform(ModuleDependency dependency) {
+        var category = dependency.getAttributes().getAttribute(Category.CATEGORY_ATTRIBUTE);
+        return category != null && (Category.REGULAR_PLATFORM.equals(category.getName()) || Category.ENFORCED_PLATFORM.equals(category.getName()));
     }
 
     @TaskAction
