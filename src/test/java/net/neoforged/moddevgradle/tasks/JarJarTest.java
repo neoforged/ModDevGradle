@@ -25,6 +25,8 @@ import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.UnexpectedBuildFailure;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class JarJarTest extends AbstractFunctionalTest {
     @Test
@@ -297,6 +299,81 @@ class JarJarTest extends AbstractFunctionalTest {
                         new ContainedJarMetadata(
                                 new ContainedJarIdentifier("org.slf4j", "slf4j-api"),
                                 new ContainedVersion(VersionRange.createFromVersionSpec("[2.0.13,)"), new DefaultArtifactVersion("2.0.13")),
+                                "META-INF/jarjar/slf4j-api-2.0.13.jar",
+                                false))),
+                readMetadata());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "jarJar, platform, org.junit.jupiter:junit-jupiter-api",
+            "inherited, platform, org.junit.jupiter:junit-jupiter-api:5.9.3",
+            "jarJar, enforcedPlatform, org.junit.jupiter:junit-jupiter-api:5.11.0"
+    })
+    void testPlatformConstraints(String configuration, String platform, String dependency) throws Exception {
+        var result = runWithSource("""
+                configurations {
+                    inherited
+                    jarJar.extendsFrom(inherited)
+                }
+                dependencies {
+                    %s(%s("org.junit:junit-bom:5.10.3"))
+                    jarJar(implementation("%s"))
+                }
+                def shared = configurations.implementation.dependencies
+                tasks.jarJar.doLast {
+                    assert shared*.transitive == [true]
+                }
+                """.formatted(configuration, platform, dependency));
+        assertEquals(SUCCESS, result.task(":jarJar").getOutcome());
+        assertThat(listFiles()).containsOnly(
+                "META-INF/jarjar/metadata.json", "META-INF/jarjar/junit-jupiter-api-5.10.3.jar");
+        assertEquals(new Metadata(
+                List.of(
+                        new ContainedJarMetadata(
+                                new ContainedJarIdentifier("org.junit.jupiter", "junit-jupiter-api"),
+                                new ContainedVersion(VersionRange.createFromVersionSpec("[5.10.3,)"), new DefaultArtifactVersion("5.10.3")),
+                                "META-INF/jarjar/junit-jupiter-api-5.10.3.jar",
+                                false))),
+                readMetadata());
+    }
+
+    @Test
+    void testPlatformConstraintsRespectForcedVersion() throws IOException {
+        runWithSource("""
+                configurations.jarJar.resolutionStrategy.force("org.junit.jupiter:junit-jupiter-api:5.9.3")
+                dependencies {
+                    jarJar(platform("org.junit:junit-bom:5.10.3"))
+                    jarJar("org.junit.jupiter:junit-jupiter-api:5.9.3")
+                }
+                """);
+        assertThat(listFiles()).containsOnly(
+                "META-INF/jarjar/metadata.json", "META-INF/jarjar/junit-jupiter-api-5.9.3.jar");
+    }
+
+    @Test
+    void testPlatformConstraintsPreserveInheritedRange() throws Exception {
+        var result = runWithSource("""
+                configurations {
+                    embedded
+                    jarJar.extendsFrom(embedded)
+                }
+                dependencies {
+                    jarJar(platform("org.junit:junit-bom:5.10.3"))
+                    embedded("org.slf4j:slf4j-api") {
+                        version {
+                            strictly '[0.1, 3.0)'
+                            prefer '2.0.13'
+                        }
+                    }
+                }
+                """);
+        assertEquals(SUCCESS, result.task(":jarJar").getOutcome());
+        assertEquals(new Metadata(
+                List.of(
+                        new ContainedJarMetadata(
+                                new ContainedJarIdentifier("org.slf4j", "slf4j-api"),
+                                new ContainedVersion(VersionRange.createFromVersionSpec("[0.1,3.0)"), new DefaultArtifactVersion("2.0.13")),
                                 "META-INF/jarjar/slf4j-api-2.0.13.jar",
                                 false))),
                 readMetadata());
